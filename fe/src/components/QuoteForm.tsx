@@ -119,16 +119,16 @@ const QuoteForm: React.FC<QuoteFormProps> = ({
 
   return (
     <div className="lead-card" id="quote-form-anchor">
-      <div className="lead-card-header">
+      <div className="lead-card-top">
         <span className="lead-card-badge">
-          <Clock size={14} aria-hidden="true" />
+          <Clock size={13} aria-hidden="true" />
           Free 30-Second Quote
         </span>
         <Heading>Find Your Part Now</Heading>
         <p>Type your vehicle details below — no login or database signup needed.</p>
       </div>
 
-      <form onSubmit={handleSubmit} noValidate>
+      <form className="lead-card-body" onSubmit={handleSubmit} noValidate>
         <input
           type="text"
           name="_honey"

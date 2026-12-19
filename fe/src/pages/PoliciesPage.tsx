@@ -89,7 +89,7 @@ const PoliciesPage: React.FC = () => (
               questions or wish to request removal of your information, email{" "}
               <a
                 href={`mailto:${SITE.email}`}
-                style={{ color: "var(--accent-hover)", fontWeight: 700, textDecoration: "underline" }}
+                style={{ color: "var(--blue)", fontWeight: 700, textDecoration: "underline" }}
               >
                 {SITE.email}
               </a>

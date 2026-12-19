@@ -2,17 +2,24 @@ import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
+  Award,
+  BadgeDollarSign,
   CheckCircle2,
   Clock,
   FileText,
+  Headphones,
   Mail,
   MapPin,
+  PackageCheck,
   Phone,
   Search,
   ShieldCheck,
   Star,
+  Timer,
   Truck,
   Users,
+  Warehouse,
+  Wrench,
 } from "lucide-react";
 import ASSETS from "../assets";
 import Layout from "../components/Layout";
@@ -46,28 +53,40 @@ const DELIVERIES = [
   },
 ];
 
-const PARTS = [
-  { title: "Used OEM Engine", value: "Engine", img: ASSETS.parts.engine, k1: "Options", v1: "4-Cyl / V6 / V8", k2: "Warranty", v2: "Included", primary: true },
-  { title: "Used Transmission", value: "Transmission", img: ASSETS.parts.transmission, k1: "Types", v1: "Auto / Manual / CVT", k2: "Shipping", v2: "Free US", primary: true },
-  { title: "Rebuilt Engine", value: "Rebuilt Engine", img: ASSETS.parts.rebuildEngine, k1: "Condition", v1: "Rebuilt OEM", k2: "Warranty", v2: "Long-Term", primary: true },
-  { title: "Rebuilt Transmission", value: "Rebuilt Transmission", img: ASSETS.parts.rebuildTransmission, k1: "Condition", v1: "Rebuilt OEM", k2: "Shipping", v2: "Free US", primary: true },
-  { title: "ABS Pumps", value: "ABS Pump", img: ASSETS.parts.absPumps, k1: "Grade", v1: "Tested OEM", k2: "Fitment", v2: "Verified", primary: false },
-  { title: "Headlamps", value: "Headlamps", img: ASSETS.parts.headlamps, k1: "Types", v1: "LED / HID / Halogen", k2: "Grade", v2: "OEM Assembly", primary: false },
-  { title: "ECU / Computer", value: "ECU / Computer", img: ASSETS.parts.computer, k1: "Module", v1: "ECM / PCM / TCM", k2: "Warranty", v2: "Included", primary: false },
-  { title: "Radio / Audio", value: "Radio", img: ASSETS.parts.radio, k1: "Type", v1: "Factory OEM", k2: "Shipping", v2: "Free US", primary: false },
+type PartCategory = "all" | "powertrain" | "electronics";
+
+const PARTS: Array<{
+  title: string;
+  value: string;
+  category: Exclude<PartCategory, "all">;
+  img: string;
+  k1: string;
+  v1: string;
+  k2: string;
+  v2: string;
+  primary: boolean;
+}> = [
+  { title: "Used OEM Engine", value: "Engine", category: "powertrain", img: ASSETS.parts.engine, k1: "Options", v1: "4-Cyl / V6 / V8", k2: "Warranty", v2: "Included", primary: true },
+  { title: "Used Transmission", value: "Transmission", category: "powertrain", img: ASSETS.parts.transmission, k1: "Types", v1: "Auto / Manual / CVT", k2: "Shipping", v2: "Free US", primary: true },
+  { title: "Rebuilt Engine", value: "Rebuilt Engine", category: "powertrain", img: ASSETS.parts.rebuildEngine, k1: "Condition", v1: "Rebuilt OEM", k2: "Warranty", v2: "Long-Term", primary: true },
+  { title: "Rebuilt Transmission", value: "Rebuilt Transmission", category: "powertrain", img: ASSETS.parts.rebuildTransmission, k1: "Condition", v1: "Rebuilt OEM", k2: "Shipping", v2: "Free US", primary: true },
+  { title: "ABS Pumps", value: "ABS Pump", category: "electronics", img: ASSETS.parts.absPumps, k1: "Grade", v1: "Tested OEM", k2: "Fitment", v2: "Verified", primary: false },
+  { title: "Headlamps", value: "Headlamps", category: "electronics", img: ASSETS.parts.headlamps, k1: "Types", v1: "LED / HID / Halogen", k2: "Grade", v2: "OEM Assembly", primary: false },
+  { title: "ECU / Computer", value: "ECU / Computer", category: "electronics", img: ASSETS.parts.computer, k1: "Module", v1: "ECM / PCM / TCM", k2: "Warranty", v2: "Included", primary: false },
+  { title: "Radio / Audio", value: "Radio", category: "electronics", img: ASSETS.parts.radio, k1: "Type", v1: "Factory OEM", k2: "Shipping", v2: "Free US", primary: false },
 ];
 
 const WHY_ITEMS = [
-  { icon: "🏭", title: "Extensive Inventory", desc: "One of the largest networks of used OEM engines and transmissions in the USA." },
-  { icon: "🔧", title: "Wide Range of Parts", desc: "Complete assemblies and components for domestic, Asian, and European makes." },
-  { icon: "🛡️", title: "Quality Assurance", desc: "Every ordered item is inspected before dispatch for dependable performance." },
-  { icon: "🏆", title: "Long-Term Warranty", desc: "All qualifying pre-owned parts come backed by solid warranty protection." },
-  { icon: "🚚", title: "Free US Shipping", desc: "Complimentary shipping and damage coverage throughout the continental USA." },
-  { icon: "⏱️", title: "Save Time & Money", desc: "Skip calling dozens of yards — one quick request searches our entire network." },
-  { icon: "💲", title: "Affordable Prices", desc: "Fair OEM used pricing without inflated dealership markups." },
-  { icon: "📦", title: "Doorstep Delivery", desc: "Fast freight delivery directly to your residence or repair facility." },
-  { icon: "🎧", title: "24/7 Support", desc: "Friendly specialists ready to help with fitment, quotes, and tracking." },
-  { icon: "✅", title: "Certified Engines", desc: "Every engine is tested and checked before it leaves our hub." },
+  { icon: Warehouse, title: "Extensive Inventory", desc: "One of the largest networks of used OEM engines and transmissions in the USA." },
+  { icon: Wrench, title: "Wide Range of Parts", desc: "Complete assemblies and components for domestic, Asian, and European makes." },
+  { icon: ShieldCheck, title: "Quality Assurance", desc: "Every ordered item is inspected before dispatch for dependable performance." },
+  { icon: Award, title: "Long-Term Warranty", desc: "All qualifying pre-owned parts come backed by solid warranty protection." },
+  { icon: Truck, title: "Free US Shipping", desc: "Complimentary shipping and damage coverage throughout the continental USA." },
+  { icon: Timer, title: "Save Time & Money", desc: "Skip calling dozens of yards — one quick request searches our entire network." },
+  { icon: BadgeDollarSign, title: "Affordable Prices", desc: "Fair OEM used pricing without inflated dealership markups." },
+  { icon: PackageCheck, title: "Doorstep Delivery", desc: "Fast freight delivery directly to your residence or repair facility." },
+  { icon: Headphones, title: "24/7 Support", desc: "Friendly specialists ready to help with fitment, quotes, and tracking." },
+  { icon: CheckCircle2, title: "Certified Engines", desc: "Every engine is tested and checked before it leaves our hub." },
 ];
 
 const FAQS = [
@@ -92,8 +111,14 @@ const FAQS = [
 const HomePage: React.FC = () => {
   const [prefillMake, setPrefillMake] = useState("");
   const [prefillPart, setPrefillPart] = useState("");
+  const [partTab, setPartTab] = useState<PartCategory>("all");
   const [makeFilter, setMakeFilter] = useState("");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+
+  const visibleParts = useMemo(
+    () => (partTab === "all" ? PARTS : PARTS.filter((p) => p.category === partTab)),
+    [partTab]
+  );
 
   const filteredMakes = useMemo(() => {
     const q = makeFilter.trim().toLowerCase();
@@ -103,8 +128,7 @@ const HomePage: React.FC = () => {
   const scrollToForm = (opts?: { make?: string; part?: string }) => {
     if (opts?.make) setPrefillMake(opts.make);
     if (opts?.part) setPrefillPart(opts.part);
-    const el = document.getElementById("quote-form-anchor");
-    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    document.getElementById("quote-form-anchor")?.scrollIntoView({ behavior: "smooth", block: "center" });
     setTimeout(() => {
       document.getElementById("hero-year")?.focus();
     }, 450);
@@ -112,11 +136,10 @@ const HomePage: React.FC = () => {
 
   return (
     <Layout>
-      {/* Hero */}
+      {/* Daylight Hero */}
       <section className="hero">
-        <div className="hero-bg-grid" aria-hidden="true" />
-        <div className="hero-glow-1" aria-hidden="true" />
-        <div className="hero-glow-2" aria-hidden="true" />
+        <div className="hero-dots" aria-hidden="true" />
+        <div className="hero-glow" aria-hidden="true" />
 
         <div className="container hero-grid">
           <div className="hero-copy">
@@ -137,16 +160,16 @@ const HomePage: React.FC = () => {
             </p>
 
             <ul className="hero-checklist">
-              <li><CheckCircle2 size={20} aria-hidden="true" /><span>Warranty Included</span></li>
-              <li><CheckCircle2 size={20} aria-hidden="true" /><span>Free Nationwide US Shipping</span></li>
-              <li><CheckCircle2 size={20} aria-hidden="true" /><span>Exact OEM Fitment Verified</span></li>
-              <li><CheckCircle2 size={20} aria-hidden="true" /><span>Extra 10% Off Select Payments</span></li>
+              <li><CheckCircle2 size={19} aria-hidden="true" /><span>Warranty Included</span></li>
+              <li><CheckCircle2 size={19} aria-hidden="true" /><span>Free Nationwide US Shipping</span></li>
+              <li><CheckCircle2 size={19} aria-hidden="true" /><span>Exact OEM Fitment Verified</span></li>
+              <li><CheckCircle2 size={19} aria-hidden="true" /><span>Extra 10% Off Select Payments</span></li>
             </ul>
 
             <div className="hero-actions">
               <a href={`tel:${SITE.phoneHref}`} className="hero-call-card">
                 <span className="hero-call-icon" aria-hidden="true">
-                  <Phone size={19} />
+                  <Phone size={18} />
                 </span>
                 <span className="hero-call-meta">
                   <span>Call a Specialist 24/7</span>
@@ -154,8 +177,8 @@ const HomePage: React.FC = () => {
                 </span>
               </a>
 
-              <a href={`mailto:${SITE.email}`} className="btn btn-outline-light">
-                <Mail size={18} aria-hidden="true" />
+              <a href={`mailto:${SITE.email}`} className="btn btn-outline-dark btn-lg">
+                <Mail size={17} aria-hidden="true" />
                 <span>Email Support</span>
               </a>
             </div>
@@ -173,8 +196,8 @@ const HomePage: React.FC = () => {
                   ))}
                 </span>
                 <span className="hero-rating-text">
-                  <strong>{SITE.googleRating} / 5 ({SITE.googleReviewsCount} Google Reviews)</strong>
-                  <span>St Joseph, MO &bull; Verified Location</span>
+                  <strong>{SITE.googleRating} / 5 ({SITE.googleReviewsCount} Reviews)</strong>
+                  <span>St Joseph, MO &bull; Verified Google Hub</span>
                 </span>
               </a>
 
@@ -333,19 +356,49 @@ const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* Parts Catalog */}
+      {/* Parts Catalog with Filter Tabs */}
       <section className="section section-muted" id="parts">
         <div className="container">
           <div className="section-head">
             <span className="eyebrow">OEM Powertrains &amp; Assemblies</span>
             <h2 className="section-title">Popular Used &amp; Rebuilt Parts In Stock</h2>
             <p className="section-desc">
-              Tap any part below to instantly pre-fill the quote form — or type any custom part name.
+              Filter by category or tap any part below to instantly pre-fill your quote form.
             </p>
           </div>
 
+          <div className="filter-tabs" role="tablist" aria-label="Filter parts by category">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={partTab === "all"}
+              className={`filter-tab ${partTab === "all" ? "active" : ""}`}
+              onClick={() => setPartTab("all")}
+            >
+              All Parts ({PARTS.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={partTab === "powertrain"}
+              className={`filter-tab ${partTab === "powertrain" ? "active" : ""}`}
+              onClick={() => setPartTab("powertrain")}
+            >
+              Engines &amp; Transmissions
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={partTab === "electronics"}
+              className={`filter-tab ${partTab === "electronics" ? "active" : ""}`}
+              onClick={() => setPartTab("electronics")}
+            >
+              Electronics &amp; Modules
+            </button>
+          </div>
+
           <div className="parts-grid">
-            {PARTS.map((p) => (
+            {visibleParts.map((p) => (
               <article className="part-card" key={p.title}>
                 <div className="part-img-box">
                   <img src={p.img} alt={p.title} loading="lazy" />
@@ -361,7 +414,7 @@ const HomePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => scrollToForm({ part: p.value })}
-                  className={`btn btn-block ${p.primary ? "btn-dark" : "btn-outline-dark"}`}
+                  className={`btn btn-block ${p.primary ? "btn-primary" : "btn-outline-dark"}`}
                 >
                   Quote {p.value} →
                 </button>
@@ -414,19 +467,19 @@ const HomePage: React.FC = () => {
           </div>
           <div className="steps-grid">
             <div className="step-card">
-              <span className="step-num">01</span>
+              <span className="step-badge">1</span>
               <div className="step-icon"><FileText size={22} /></div>
               <h3>Share Vehicle &amp; Part</h3>
               <p>Enter your vehicle year, make, model, and the part you need in our 30-second quote form.</p>
             </div>
             <div className="step-card">
-              <span className="step-num">02</span>
+              <span className="step-badge">2</span>
               <div className="step-icon"><ShieldCheck size={22} /></div>
               <h3>We Verify Exact Fitment</h3>
               <p>Our parts specialists match the exact OEM unit from 2,000+ US yards and send your best price.</p>
             </div>
             <div className="step-card">
-              <span className="step-num">03</span>
+              <span className="step-badge">3</span>
               <div className="step-icon"><Truck size={22} /></div>
               <h3>Free Insured US Delivery</h3>
               <p>Every order ships palletized with tracking and warranty coverage to your home or mechanic.</p>
@@ -435,7 +488,7 @@ const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* Why Choose Us */}
+      {/* Why Choose Us (Crisp Lucide Icons, Deep Navy Contrast Band) */}
       <section className="section section-dark">
         <div className="container">
           <div className="section-head">
@@ -446,11 +499,13 @@ const HomePage: React.FC = () => {
             </p>
           </div>
           <div className="why-grid">
-            {WHY_ITEMS.map((item) => (
-              <div className="why-card" key={item.title}>
-                <div className="why-icon" aria-hidden="true">{item.icon}</div>
-                <h3>{item.title}</h3>
-                <p>{item.desc}</p>
+            {WHY_ITEMS.map(({ icon: Icon, title, desc }) => (
+              <div className="why-card" key={title}>
+                <div className="why-icon" aria-hidden="true">
+                  <Icon size={20} strokeWidth={2.2} />
+                </div>
+                <h3>{title}</h3>
+                <p>{desc}</p>
               </div>
             ))}
           </div>
@@ -498,7 +553,7 @@ const HomePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => scrollToForm()}
-                style={{ background: "none", border: "none", color: "var(--accent-hover)", fontWeight: 700, cursor: "pointer", textDecoration: "underline" }}
+                style={{ background: "none", border: "none", color: "var(--blue)", fontWeight: 700, cursor: "pointer", textDecoration: "underline" }}
               >
                 quote form above →
               </button>

@@ -95,9 +95,9 @@ const sendMail = async ({
 
   const html = `
     <div style="font-family:Arial,sans-serif;max-width:620px;margin:0 auto;color:#0f172a;">
-      <div style="background:#090f1d;color:#ffffff;padding:18px 22px;border-radius:10px 10px 0 0;">
+      <div style="background:#0b1f3a;color:#ffffff;padding:18px 22px;border-radius:10px 10px 0 0;border-bottom:3px solid #2563eb;">
         <h2 style="margin:0;font-size:20px;">New Website Lead &bull; ${escapeHtml(refId)}</h2>
-        <p style="margin:4px 0 0;color:#fdba74;font-size:14px;">${escapeHtml(titleSummary)}</p>
+        <p style="margin:4px 0 0;color:#93c5fd;font-size:14px;">${escapeHtml(titleSummary)}</p>
       </div>
       <table style="width:100%;border-collapse:collapse;font-size:14px;">
         ${rowsHtml}

@@ -78,13 +78,13 @@ const ContactForm: React.FC = () => {
 
   return (
     <div className="lead-card">
-      <div className="lead-card-header">
+      <div className="lead-card-top">
         <span className="lead-card-badge">Direct Email Support</span>
         <h2>Send Us a Message</h2>
         <p>Type your question or service needed — no account required.</p>
       </div>
 
-      <form onSubmit={handleSubmit} noValidate>
+      <form className="lead-card-body" onSubmit={handleSubmit} noValidate>
         <input
           type="text"
           name="_honey"
