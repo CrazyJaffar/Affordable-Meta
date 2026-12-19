@@ -36,12 +36,12 @@ window.SITE_CONFIG = {
   //                   FormSubmit sends a 1-time activation link to leadEmail below.
   //   "web3forms"  -> Free via https://web3forms.com (requires web3formsAccessKey)
   //   "formspree"  -> Free via https://formspree.io (requires formspreeEndpoint)
-  formProvider: "formsubmit",
+  formProvider: "web3forms",
   leadEmail: "affordableautomotivellcc@gmail.com",
   // Optional: comma-separated CC emails (e.g. "sales@example.com, team@example.com")
   ccEmails: "",
   // Only needed if formProvider === "web3forms"
-  web3formsAccessKey: "",
+  web3formsAccessKey: "74ea7372-84a2-4735-b3dd-8aa10ebb3b13",
   // Only needed if formProvider === "formspree"
   formspreeEndpoint: "",
 
