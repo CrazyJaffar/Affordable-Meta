@@ -268,16 +268,20 @@
       throw new Error("No destination email configured in config.js");
     }
 
-    const endpoint = "https://formsubmit.co/ajax/" + encodeURIComponent(targetEmail);
+    // Use raw email address in path (FormSubmit expects '@' unencoded)
+    const endpoint = "https://formsubmit.co/ajax/" + targetEmail;
     const body = Object.assign(
       {
         _subject: subject,
         _replyto: replyToEmail,
+        _url: window.location.href,
         _template: "table",
         _captcha: "false"
       },
       payload
     );
+    delete body.Email;
+    body.email = replyToEmail;
 
     if (CFG.ccEmails && CFG.ccEmails.trim()) {
       body._cc = CFG.ccEmails.trim();
@@ -294,7 +298,12 @@
 
     const data = await res.json().catch(function () { return {}; });
     if (!res.ok || data.success === "false" || data.success === false) {
-      throw new Error(data.message || "Unable to send email right now.");
+      const msg = data.message || ("HTTP " + res.status + " — unable to send email right now.");
+      const error = new Error(msg);
+      if (/activat/i.test(msg)) {
+        error.needsActivation = true;
+      }
+      throw error;
     }
     return data;
   }
@@ -473,19 +482,36 @@
 
           window.location.href = "thank-you.html?ref=" + encodeURIComponent(refId);
         } catch (err) {
+          console.error("[Lead Form Error]", err);
           const fallbackHref = buildMailtoFallback(subject, payload);
           const phoneHref = "tel:" + (CFG.phoneHref || "+19124522838");
-          showStatus(
-            form,
-            "error",
-            "We couldn't send your request automatically right now. Please <a href=\"" +
-              fallbackHref +
-              "\">click here to email your quote directly</a> or call <a href=\"" +
-              phoneHref +
-              "\">" +
-              (CFG.phoneDisplay || "(912) 452-2838") +
-              "</a>."
-          );
+          const targetEmail = CFG.leadEmail || CFG.email || "affordableautomotivellcc@gmail.com";
+          if (err && err.needsActivation) {
+            showStatus(
+              form,
+              "error",
+              "<strong>One-time setup required:</strong> FormSubmit just sent an activation link to <strong>" +
+                escapeHtml(targetEmail) +
+                "</strong>. Please open that email (check Spam/Junk too), click <em>Activate Form</em>, and submit again. (" +
+                escapeHtml(err.message) +
+                ")"
+            );
+          } else {
+            const detail = err && err.message ? " <em>(" + escapeHtml(err.message) + ")</em>" : "";
+            showStatus(
+              form,
+              "error",
+              "We couldn't send your request automatically right now." +
+                detail +
+                " Please <a href=\"" +
+                fallbackHref +
+                "\">click here to email your quote directly</a> or call <a href=\"" +
+                phoneHref +
+                "\">" +
+                (CFG.phoneDisplay || "(912) 452-2838") +
+                "</a>."
+            );
+          }
           if (submitBtn) {
             submitBtn.disabled = false;
             submitBtn.classList.remove("is-submitting");
@@ -578,16 +604,31 @@
               "</strong>. Our specialists will contact you shortly."
           );
         } catch (err) {
+          console.error("[Contact Form Error]", err);
           const fallbackHref = buildMailtoFallback(subject, payload);
-          showStatus(
-            form,
-            "error",
-            "Unable to send right now. Please <a href=\"" +
-              fallbackHref +
-              "\">send via your email app</a> or call " +
-              (CFG.phoneDisplay || "(912) 452-2838") +
-              "."
-          );
+          const targetEmail = CFG.leadEmail || CFG.email || "affordableautomotivellcc@gmail.com";
+          if (err && err.needsActivation) {
+            showStatus(
+              form,
+              "error",
+              "<strong>One-time setup required:</strong> FormSubmit sent an activation link to <strong>" +
+                escapeHtml(targetEmail) +
+                "</strong>. Click <em>Activate Form</em> in that email (check Spam/Junk too), then submit again."
+            );
+          } else {
+            const detail = err && err.message ? " <em>(" + escapeHtml(err.message) + ")</em>" : "";
+            showStatus(
+              form,
+              "error",
+              "Unable to send right now." +
+                detail +
+                " Please <a href=\"" +
+                fallbackHref +
+                "\">send via your email app</a> or call " +
+                (CFG.phoneDisplay || "(912) 452-2838") +
+                "."
+            );
+          }
         } finally {
           if (submitBtn) {
             submitBtn.disabled = false;
