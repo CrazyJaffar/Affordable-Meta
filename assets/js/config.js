@@ -29,19 +29,21 @@ window.SITE_CONFIG = {
   hoursShort: "Mon–Fri: 9 AM – 6 PM EST",
   hoursDetail: "Order & Cancellation Desk: Mon–Fri, 9:00 AM – 6:00 PM • 24/7 Quote Requests",
 
-  // Form-to-Email Delivery (NO backend / NO MongoDB needed!)
+  // Form-to-Email Delivery (NO backend / NO MongoDB / NO third-party form site!)
   // Provider options:
-  //   "formsubmit" -> Free via https://formsubmit.co (default, zero API key!)
-  //                   On the very first submission from your live GitHub Pages URL,
-  //                   FormSubmit sends a 1-time activation link to leadEmail below.
+  //   "appsscript" -> Direct to YOUR Gmail via Google Apps Script Web App (default, 100% yours!)
+  //   "formsubmit" -> Free via https://formsubmit.co
   //   "web3forms"  -> Free via https://web3forms.com (requires web3formsAccessKey)
   //   "formspree"  -> Free via https://formspree.io (requires formspreeEndpoint)
-  formProvider: "web3forms",
+  formProvider: "appsscript",
   leadEmail: "affordableautomotivellcc@gmail.com",
-  // Optional: comma-separated CC emails (e.g. "sales@example.com, team@example.com")
+  // Google Apps Script Web App URL (sends directly via your Gmail account)
+  appsScriptUrl:
+    "https://script.google.com/macros/s/AKfycby-Csw0KB1uVwVhdYO1iT3ucZAlFARjWLSpUZMkPNF-oPBJFSWvHTmPAelc9IWmN3opCw/exec",
+  // Optional: comma-separated CC emails (used by FormSubmit; for Apps Script set BCC_EMAILS inside the script)
   ccEmails: "",
   // Only needed if formProvider === "web3forms"
-  web3formsAccessKey: "74ea7372-84a2-4735-b3dd-8aa10ebb3b13",
+  web3formsAccessKey: "",
   // Only needed if formProvider === "formspree"
   formspreeEndpoint: "",
 

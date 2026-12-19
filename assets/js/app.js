@@ -225,8 +225,41 @@
   }
 
   async function sendEmailPayload(subject, replyToEmail, payload) {
-    const provider = (CFG.formProvider || "formsubmit").toLowerCase();
+    const provider = (CFG.formProvider || "appsscript").toLowerCase();
     const targetEmail = (CFG.leadEmail || CFG.email || "").trim();
+
+    if (provider === "appsscript" && CFG.appsScriptUrl) {
+      const body = Object.assign(
+        {
+          _subject: subject,
+          _replyto: replyToEmail
+        },
+        payload
+      );
+      // Use text/plain so browsers skip CORS preflight (Google Apps Script doesn't handle OPTIONS).
+      // Apps Script still parses the raw JSON string from e.postData.contents.
+      const res = await fetch(CFG.appsScriptUrl, {
+        method: "POST",
+        redirect: "follow",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(body)
+      });
+      const text = await res.text();
+      let data = {};
+      try {
+        data = JSON.parse(text);
+      } catch (e) {
+        // If Apps Script returned HTML (e.g. login page / permission error), catch it clearly
+        if (!res.ok) {
+          throw new Error("HTTP " + res.status + " from Google Apps Script.");
+        }
+        throw new Error("Unexpected response from Google Apps Script. Make sure deployment access is set to 'Anyone'.");
+      }
+      if (!res.ok || data.success === false) {
+        throw new Error(data.message || "Google Apps Script failed to send email.");
+      }
+      return data;
+    }
 
     if (provider === "web3forms" && CFG.web3formsAccessKey) {
       const body = Object.assign(
