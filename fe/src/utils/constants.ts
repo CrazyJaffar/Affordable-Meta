@@ -12,7 +12,7 @@ export const SITE = {
   addressLine3: "St Joseph, MO 64505",
   mapsUrl:
     "https://www.google.com/maps/search/?api=1&query=1206+Grand+Ave+St+Joseph+MO+64505",
-  googleRating: "4.5",
+  googleRating: "4.8",
   googleReviewsCount: "1,763",
   hoursShort: "Mon–Fri: 9 AM – 6 PM EST",
 };

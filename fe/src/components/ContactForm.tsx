@@ -1,22 +1,50 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
-import { postServiceEnquiryApi } from "../api/enquiry";
-import { CONTACT_TOPIC_SUGGESTIONS, SITE } from "../utils/constants";
+import { getServicesApi, postServiceEnquiryApi } from "../api/enquiry";
+import { SITE } from "../utils/constants";
 import { captureTrackingParams, trackMetaContact } from "../utils/metaPixel";
 
 const ContactForm: React.FC = () => {
+  const [services, setServices] = useState<Array<{ service: string }>>([]);
+  const [loadingServices, setLoadingServices] = useState(true);
+  const [servicesError, setServicesError] = useState("");
+
   const [form, setForm] = useState({
     name: "",
     email: "",
     phone: "",
     service: "",
-    message: "",
+    comment: "",
     _honey: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      setLoadingServices(true);
+      setServicesError("");
+      try {
+        const res = await getServicesApi();
+        if (!active) return;
+        setServices(Array.isArray(res.data) ? res.data : []);
+      } catch (err: any) {
+        if (!active) return;
+        const msg =
+          err?.response?.data ||
+          "Unable to load services. Verify MONGO_URL is configured.";
+        setServicesError(typeof msg === "string" ? msg : "Failed to load services.");
+      } finally {
+        if (active) setLoadingServices(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const update = (field: string, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -32,10 +60,10 @@ const ContactForm: React.FC = () => {
 
   const validate = () => {
     const next: Record<string, string> = {};
-    if (form.name.trim().length < 2) next.name = "Please enter your full name";
+    if (!form.name.trim()) next.name = "Please enter your full name";
     if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) next.email = "Enter a valid email";
     if (form.phone.replace(/\D/g, "").length < 10) next.phone = "Enter a valid 10-digit phone";
-    if (!form.service.trim()) next.service = "Tell us what you need help with";
+    if (!form.service) next.service = "Please select a service";
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -44,7 +72,7 @@ const ContactForm: React.FC = () => {
     e.preventDefault();
     setStatus(null);
     if (!validate()) {
-      toast.error("Please fill in the highlighted fields");
+      toast.error("Please fill all required fields");
       return;
     }
 
@@ -58,19 +86,19 @@ const ContactForm: React.FC = () => {
       });
       const refId = data?.enquiry?.id || "AFF-RECEIVED";
       trackMetaContact(form.service);
-      setForm({ name: "", email: "", phone: "", service: "", message: "", _honey: "" });
+      setForm({ name: "", email: "", phone: "", service: "", comment: "", _honey: "" });
       setStatus({
         type: "success",
-        text: `Message sent! Reference ID: ${refId}. Our specialists will reach out shortly.`,
+        text: `Your service request has been submitted successfully! Reference ID: ${refId}`,
       });
-      toast.success("Message sent successfully!");
+      toast.success("Your service request has been submitted successfully");
     } catch (err: any) {
       const msg =
         err?.response?.data ||
         err?.message ||
         `Unable to send right now. Please call ${SITE.phoneDisplay}.`;
       setStatus({ type: "error", text: typeof msg === "string" ? msg : "Failed to send message." });
-      toast.error(typeof msg === "string" ? msg : "Failed to send message");
+      toast.error(typeof msg === "string" ? msg : "Failed to post service request");
     } finally {
       setSubmitting(false);
     }
@@ -79,9 +107,9 @@ const ContactForm: React.FC = () => {
   return (
     <div className="lead-card">
       <div className="lead-card-top">
-        <span className="lead-card-badge">Direct Email Support</span>
+        <span className="lead-card-badge">Direct Support</span>
         <h2>Send Us a Message</h2>
-        <p>Type your question or service needed — no account required.</p>
+        <p>Select the service you need and our team will respond promptly.</p>
       </div>
 
       <form className="lead-card-body" onSubmit={handleSubmit} noValidate>
@@ -94,6 +122,12 @@ const ContactForm: React.FC = () => {
           value={form._honey}
           onChange={(e) => update("_honey", e.target.value)}
         />
+
+        {servicesError && (
+          <div className="form-status error" style={{ marginTop: 0, marginBottom: 14 }} role="alert">
+            {servicesError}
+          </div>
+        )}
 
         <div className="form-grid form-grid-2">
           <div className="form-group form-group-full">
@@ -143,46 +177,38 @@ const ContactForm: React.FC = () => {
 
           <div className="form-group form-group-full">
             <label className="form-label" htmlFor="c-service">
-              Service / Topic Needed <span className="req">*</span>
+              Service Needed <span className="req">*</span>
             </label>
-            <input
+            <select
               id="c-service"
-              className={`form-input ${errors.service ? "is-invalid" : ""}`}
-              type="text"
-              placeholder="e.g. Engine Quote, Warranty Help, Shipping Status"
+              className={`form-select ${errors.service ? "is-invalid" : ""}`}
               value={form.service}
+              disabled={loadingServices}
               onChange={(e) => update("service", e.target.value)}
-            />
+            >
+              <option value="">
+                {loadingServices ? "Loading services..." : "Select Service"}
+              </option>
+              {services.map(({ service }) => (
+                <option key={service} value={service}>
+                  {service}
+                </option>
+              ))}
+            </select>
             {errors.service && <span className="field-error">{errors.service}</span>}
           </div>
 
           <div className="form-group form-group-full">
-            <span className="quick-chips-label">Quick fill topic:</span>
-            <div className="quick-chips">
-              {CONTACT_TOPIC_SUGGESTIONS.map((topic) => (
-                <button
-                  key={topic}
-                  type="button"
-                  className={`quick-chip ${form.service === topic ? "active" : ""}`}
-                  onClick={() => update("service", topic)}
-                >
-                  {topic}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="form-group form-group-full">
-            <label className="form-label" htmlFor="c-msg">
-              Message / Vehicle Details (Optional)
+            <label className="form-label" htmlFor="c-comment">
+              Message / Details (Optional)
             </label>
             <textarea
-              id="c-msg"
+              id="c-comment"
               className="form-textarea"
               rows={4}
               placeholder="Include your vehicle year, make, model, or order details..."
-              value={form.message}
-              onChange={(e) => update("message", e.target.value)}
+              value={form.comment}
+              onChange={(e) => update("comment", e.target.value)}
             />
           </div>
         </div>

@@ -568,7 +568,7 @@ p { margin: 0; }
 .form-group-full { grid-column: 1 / -1; }
 .form-label { font-size: 0.79rem; font-weight: 700; color: var(--bg-navy); }
 .form-label .req { color: var(--blue); }
-.form-input, .form-textarea {
+.form-input, .form-textarea, .form-select {
   width: 100%;
   padding: 11px 13px;
   border-radius: var(--radius-xs);
@@ -579,17 +579,25 @@ p { margin: 0; }
   font-weight: 500;
   transition: all var(--transition);
 }
+.form-select {
+  cursor: pointer;
+}
+.form-select:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  background-color: var(--bg-muted);
+}
 .form-input::placeholder, .form-textarea::placeholder { color: #94a3b8; font-weight: 400; }
-.form-input:hover, .form-textarea:hover { border-color: #94a3b8; }
-.form-input:focus, .form-textarea:focus {
+.form-input:hover, .form-textarea:hover, .form-select:hover:not(:disabled) { border-color: #94a3b8; }
+.form-input:focus, .form-textarea:focus, .form-select:focus {
   outline: none;
   border-color: var(--blue);
-  background: #ffffff;
+  background-color: #ffffff;
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
 }
-.form-input.is-invalid, .form-textarea.is-invalid {
+.form-input.is-invalid, .form-textarea.is-invalid, .form-select.is-invalid {
   border-color: var(--danger);
-  background: var(--danger-soft);
+  background-color: var(--danger-soft);
 }
 .field-error { font-size: 0.74rem; color: var(--danger); font-weight: 600; }
 .quick-chips-label { font-size: 0.72rem; font-weight: 600; color: var(--text-muted); margin-top: 2px; }

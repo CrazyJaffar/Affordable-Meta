@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Check } from "lucide-react";
 import Layout from "../components/Layout";
+import { getEnquiryApi } from "../api/enquiry";
 import { SITE } from "../utils/constants";
 import { trackMetaLead } from "../utils/metaPixel";
 
@@ -11,6 +12,7 @@ const ThankYouPage: React.FC = () => {
   const enqId = params.get("enqId") || lead?.id || "AFF-RECEIVED";
 
   useEffect(() => {
+    const idParam = params.get("enqId");
     let saved: any = null;
     try {
       saved = JSON.parse(sessionStorage.getItem("aff_last_lead") || "null");
@@ -18,7 +20,18 @@ const ThankYouPage: React.FC = () => {
       saved = null;
     }
     if (saved) setLead(saved);
-    trackMetaLead(params.get("enqId") || saved?.id || "default", saved?.part);
+
+    if (idParam) {
+      getEnquiryApi(idParam)
+        .then(({ data }) => {
+          if (data?.enquiry) setLead(data.enquiry);
+        })
+        .catch(() => {
+          // keep sessionStorage fallback
+        });
+    }
+
+    trackMetaLead(idParam || saved?.id || "default", saved?.part);
   }, [params]);
 
   return (

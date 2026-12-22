@@ -1,34 +1,27 @@
 # Affordable Used Engines & Transmissions (Meta Ads React App)
 
-Built following the `Z-Web` (`fe/` + `be/`) React + Express + Nodemailer architecture, with:
-- **NO MongoDB / NO external database** (all form fields are direct text inputs!)
+Built following the `Z-Web` (`fe/` + `be/`) React + Express + MongoDB + Nodemailer architecture, with a modern **Clean Daylight** UI designed for Meta Ads lead generation.
+
+- **Same MongoDB Database & Dropdown Forms as `Z-Web`** — `Year`, `Make`, cascading `Model`, `Part Needed`, and `Service Needed` load directly from MongoDB (`GET /api/years`, `/api/makes`, `/api/models/:make`, `/api/parts`, `/api/services`), and enquiries save to MongoDB + send via Gmail SMTP (`be/utils/nodemailer.js`).
 - **NO login / NO admin panel**
-- **NO Google Ads / GA4 / GTM** (clean Meta Pixel hook via `VITE_META_PIXEL_ID`)
-- **Direct Gmail SMTP via Nodemailer** (`be/utils/nodemailer.js` using `EMAIL_APP_PASSWORD` securely on the server!)
-
----
-
-## Structure
-
-- `fe/` — React 18 + TypeScript + Vite frontend (builds to `fe/build`)
-- `be/` — Lightweight Express + Nodemailer backend (`POST /api/parts-enquiry/new`, `POST /api/parts-service-enquiry/new`, `GET /api/health`)
+- **NO Google Ads / GA4 / GTM** — replaced with a clean optional **Meta Pixel** hook (`VITE_META_PIXEL_ID`).
 
 ---
 
 ## Setup & Run Locally
 
-1. Copy `.env.example` → `.env` at the project root and set your Gmail App Password:
+1. Copy `.env.example` → `.env` at the project root and fill in your credentials (never commit `.env`!):
    ```env
    PORT=3001
    NODE_ENV=development
+   MONGO_URL=mongodb+srv://username:password@cluster.mongodb.net/dbname
    EMAIL_USER=affordableautomotivellcc@gmail.com
    EMAIL_APP_PASSWORD=your_16_char_gmail_app_password
    EMAIL_TO=affordableautomotivellcc@gmail.com
    EMAIL_BCC=
    ```
-   *(Never commit `.env` to GitHub — it is already in `.gitignore`.)*
 
-2. Optional Meta Pixel: copy `fe/.env.example` → `fe/.env` and add `VITE_META_PIXEL_ID`.
+2. Optional Meta Pixel: copy `fe/.env.example` → `fe/.env` and set `VITE_META_PIXEL_ID`.
 
 3. Install & run:
    ```bash
@@ -45,4 +38,4 @@ Built following the `Z-Web` (`fe/` + `be/`) React + Express + Nodemailer archite
 
 - **Build Command**: `npm run build`
 - **Start Command**: `npm start`
-- **Environment Variables**: `NODE_ENV=production`, `EMAIL_USER`, `EMAIL_APP_PASSWORD`, `EMAIL_TO` (and optional `EMAIL_BCC`, `VITE_META_PIXEL_ID`)
+- **Environment Variables**: `NODE_ENV=production`, `MONGO_URL`, `EMAIL_USER`, `EMAIL_APP_PASSWORD`, `EMAIL_TO` *(optional: `EMAIL_BCC`, `VITE_META_PIXEL_ID`)*.

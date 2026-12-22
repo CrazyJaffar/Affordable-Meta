@@ -2,8 +2,14 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, Clock, Loader2, ShieldCheck } from "lucide-react";
 import { toast } from "react-toastify";
-import { postPartsEnquiryApi } from "../api/enquiry";
-import { PART_SUGGESTIONS, POPULAR_MAKES, SITE } from "../utils/constants";
+import {
+  getMakesApi,
+  getModelsApi,
+  getPartsApi,
+  getYearsApi,
+  postPartsEnquiryApi,
+} from "../api/enquiry";
+import { SITE } from "../utils/constants";
 import { captureTrackingParams } from "../utils/metaPixel";
 
 interface QuoteFormProps {
@@ -20,35 +26,114 @@ const QuoteForm: React.FC<QuoteFormProps> = ({
   idPrefix = "quote",
 }) => {
   const navigate = useNavigate();
+  const [years, setYears] = useState<Array<{ year: string }>>([]);
+  const [makes, setMakes] = useState<Array<{ make: string }>>([]);
+  const [models, setModels] = useState<Array<{ model: string }>>([]);
+  const [parts, setParts] = useState<Array<{ part: string }>>([]);
+  const [loadingCatalog, setLoadingCatalog] = useState(true);
+  const [loadingModels, setLoadingModels] = useState(false);
+  const [catalogError, setCatalogError] = useState("");
+
   const [form, setForm] = useState({
     year: "",
-    make: prefillMake,
+    make: "",
     model: "",
-    part: prefillPart,
+    part: "",
     name: "",
     email: "",
     phone: "",
-    notes: "",
+    comment: "",
     _honey: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState("");
 
+  // Load Years, Makes & Parts from MongoDB (same APIs as Z-Web)
   useEffect(() => {
-    if (prefillMake) {
-      setForm((prev) => ({ ...prev, make: prefillMake }));
-    }
-  }, [prefillMake]);
+    let active = true;
+    (async () => {
+      setLoadingCatalog(true);
+      setCatalogError("");
+      try {
+        const [yearsRes, makesRes, partsRes] = await Promise.all([
+          getYearsApi(),
+          getMakesApi(),
+          getPartsApi(),
+        ]);
+        if (!active) return;
+        setYears(Array.isArray(yearsRes.data) ? yearsRes.data : []);
+        setMakes(Array.isArray(makesRes.data) ? makesRes.data : []);
+        setParts(Array.isArray(partsRes.data) ? partsRes.data : []);
+      } catch (err: any) {
+        if (!active) return;
+        const msg =
+          err?.response?.data ||
+          "Unable to load vehicle dropdowns. Verify MONGO_URL is configured.";
+        setCatalogError(typeof msg === "string" ? msg : "Failed to load vehicle data.");
+      } finally {
+        if (active) setLoadingCatalog(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
+  // Match prefillMake against DB makes case-insensitively
   useEffect(() => {
-    if (prefillPart) {
-      setForm((prev) => ({ ...prev, part: prefillPart }));
+    if (!prefillMake || !makes.length) return;
+    const match = makes.find(
+      (m) => String(m.make).toLowerCase() === prefillMake.toLowerCase()
+    );
+    if (match) {
+      setForm((prev) => ({ ...prev, make: match.make, model: "" }));
     }
-  }, [prefillPart]);
+  }, [prefillMake, makes]);
+
+  // Match prefillPart against DB parts case-insensitively
+  useEffect(() => {
+    if (!prefillPart || !parts.length) return;
+    const match = parts.find((p) =>
+      String(p.part).toLowerCase().includes(prefillPart.toLowerCase())
+    );
+    if (match) {
+      setForm((prev) => ({ ...prev, part: match.part }));
+    }
+  }, [prefillPart, parts]);
+
+  // Cascade Models from MongoDB whenever Make changes (same as Z-Web)
+  useEffect(() => {
+    if (!form.make) {
+      setModels([]);
+      return;
+    }
+    let active = true;
+    (async () => {
+      setLoadingModels(true);
+      try {
+        const res = await getModelsApi(form.make);
+        if (!active) return;
+        setModels(Array.isArray(res.data) ? res.data : []);
+      } catch {
+        if (!active) return;
+        setModels([]);
+        toast.error("Failed to load models for selected make");
+      } finally {
+        if (active) setLoadingModels(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [form.make]);
 
   const update = (field: string, value: string) => {
-    setForm((prev) => ({ ...prev, [field]: value }));
+    setForm((prev) =>
+      field === "make"
+        ? { ...prev, make: value, model: "" }
+        : { ...prev, [field]: value }
+    );
     if (errors[field]) {
       setErrors((prev) => {
         const next = { ...prev };
@@ -61,18 +146,14 @@ const QuoteForm: React.FC<QuoteFormProps> = ({
 
   const validate = () => {
     const next: Record<string, string> = {};
-    const yr = parseInt(form.year.trim(), 10);
-    if (!/^\d{4}$/.test(form.year.trim()) || yr < 1950 || yr > new Date().getFullYear() + 2) {
-      next.year = "Enter a valid 4-digit year";
-    }
-    if (form.make.trim().length < 2) next.make = "Enter your vehicle make";
-    if (!form.model.trim()) next.model = "Enter your vehicle model";
-    if (form.part.trim().length < 2) next.part = "Enter the part you need";
-    if (form.name.trim().length < 2) next.name = "Please enter your full name";
-    if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) next.email = "Enter a valid email";
-    if (form.phone.replace(/\D/g, "").length < 10) {
-      next.phone = "Enter a valid 10-digit phone";
-    }
+    if (!form.year) next.year = "Please select the year";
+    if (!form.make) next.make = "Please select the make";
+    if (!form.model) next.model = "Please select the model";
+    if (!form.name.trim()) next.name = "Please enter your name";
+    if (!/^\S+@\S+\.\S+$/.test(form.email.trim()))
+      next.email = "Please enter a valid email address";
+    if (form.phone.replace(/\D/g, "").length < 10)
+      next.phone = "Please enter a valid 10-digit phone number";
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -81,7 +162,7 @@ const QuoteForm: React.FC<QuoteFormProps> = ({
     e.preventDefault();
     setServerError("");
     if (!validate()) {
-      toast.error("Please fill in the highlighted fields");
+      toast.error("Please fill in all required fields");
       return;
     }
 
@@ -101,15 +182,15 @@ const QuoteForm: React.FC<QuoteFormProps> = ({
         // ignore
       }
 
-      toast.success("Quote request sent successfully!");
+      toast.success("Enquiry submitted successfully");
       navigate(`/enquiry-success?enqId=${encodeURIComponent(enquiry.id)}`);
     } catch (err: any) {
       const msg =
         err?.response?.data ||
         err?.message ||
-        `Unable to send right now. Please call ${SITE.phoneDisplay}.`;
-      setServerError(typeof msg === "string" ? msg : "Unable to send request right now.");
-      toast.error(typeof msg === "string" ? msg : "Failed to submit quote");
+        `Unable to submit request right now. Please call ${SITE.phoneDisplay}.`;
+      setServerError(typeof msg === "string" ? msg : "Unable to make request.");
+      toast.error(typeof msg === "string" ? msg : "Failed to submit enquiry");
     } finally {
       setSubmitting(false);
     }
@@ -122,10 +203,10 @@ const QuoteForm: React.FC<QuoteFormProps> = ({
       <div className="lead-card-top">
         <span className="lead-card-badge">
           <Clock size={13} aria-hidden="true" />
-          Free 30-Second Quote
+          Free Instant Quote
         </span>
         <Heading>Find Your Part Now</Heading>
-        <p>Type your vehicle details below — no login or database signup needed.</p>
+        <p>Select your vehicle year, make, model &amp; part for exact OEM pricing.</p>
       </div>
 
       <form className="lead-card-body" onSubmit={handleSubmit} noValidate>
@@ -139,85 +220,106 @@ const QuoteForm: React.FC<QuoteFormProps> = ({
           onChange={(e) => update("_honey", e.target.value)}
         />
 
+        {catalogError && (
+          <div className="form-status error" style={{ marginTop: 0, marginBottom: 14 }} role="alert">
+            {catalogError}
+          </div>
+        )}
+
         <div className="form-grid form-grid-2">
           <div className="form-group">
             <label className="form-label" htmlFor={`${idPrefix}-year`}>
-              Year <span className="req">*</span>
+              Vehicle Year <span className="req">*</span>
             </label>
-            <input
+            <select
               id={`${idPrefix}-year`}
-              className={`form-input ${errors.year ? "is-invalid" : ""}`}
-              type="text"
-              inputMode="numeric"
-              maxLength={4}
-              placeholder="e.g. 2018"
+              className={`form-select ${errors.year ? "is-invalid" : ""}`}
               value={form.year}
+              disabled={loadingCatalog}
               onChange={(e) => update("year", e.target.value)}
-            />
+            >
+              <option value="">
+                {loadingCatalog ? "Loading years..." : "Select Year"}
+              </option>
+              {years.map(({ year }) => (
+                <option key={year} value={year}>
+                  {year}
+                </option>
+              ))}
+            </select>
             {errors.year && <span className="field-error">{errors.year}</span>}
           </div>
 
           <div className="form-group">
             <label className="form-label" htmlFor={`${idPrefix}-make`}>
-              Make <span className="req">*</span>
+              Vehicle Make <span className="req">*</span>
             </label>
-            <input
+            <select
               id={`${idPrefix}-make`}
-              className={`form-input ${errors.make ? "is-invalid" : ""}`}
-              type="text"
-              placeholder="e.g. Ford"
-              list={`${idPrefix}-makes-list`}
+              className={`form-select ${errors.make ? "is-invalid" : ""}`}
               value={form.make}
+              disabled={loadingCatalog}
               onChange={(e) => update("make", e.target.value)}
-            />
+            >
+              <option value="">
+                {loadingCatalog ? "Loading makes..." : "Select Make"}
+              </option>
+              {makes.map(({ make }) => (
+                <option key={make} value={make}>
+                  {make}
+                </option>
+              ))}
+            </select>
             {errors.make && <span className="field-error">{errors.make}</span>}
           </div>
 
           <div className="form-group">
             <label className="form-label" htmlFor={`${idPrefix}-model`}>
-              Model <span className="req">*</span>
+              Vehicle Model <span className="req">*</span>
             </label>
-            <input
+            <select
               id={`${idPrefix}-model`}
-              className={`form-input ${errors.model ? "is-invalid" : ""}`}
-              type="text"
-              placeholder="e.g. F-150"
+              className={`form-select ${errors.model ? "is-invalid" : ""}`}
               value={form.model}
+              disabled={!form.make || loadingModels}
               onChange={(e) => update("model", e.target.value)}
-            />
+            >
+              <option value="">
+                {!form.make
+                  ? "Select Make First"
+                  : loadingModels
+                  ? "Loading models..."
+                  : "Select Model"}
+              </option>
+              {models.map(({ model }) => (
+                <option key={model} value={model}>
+                  {model}
+                </option>
+              ))}
+            </select>
             {errors.model && <span className="field-error">{errors.model}</span>}
           </div>
 
           <div className="form-group">
             <label className="form-label" htmlFor={`${idPrefix}-part`}>
-              Part Needed <span className="req">*</span>
+              Part Needed
             </label>
-            <input
+            <select
               id={`${idPrefix}-part`}
-              className={`form-input ${errors.part ? "is-invalid" : ""}`}
-              type="text"
-              placeholder="e.g. Engine"
-              list={`${idPrefix}-parts-list`}
+              className="form-select"
               value={form.part}
+              disabled={loadingCatalog}
               onChange={(e) => update("part", e.target.value)}
-            />
-            {errors.part && <span className="field-error">{errors.part}</span>}
-          </div>
-
-          <div className="form-group form-group-full">
-            <span className="quick-chips-label">Quick fill part:</span>
-            <div className="quick-chips">
-              {PART_SUGGESTIONS.slice(0, 6).map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  className={`quick-chip ${form.part === item ? "active" : ""}`}
-                  onClick={() => update("part", item)}
-                >
-                  {item}
-                </button>
+            >
+              <option value="">
+                {loadingCatalog ? "Loading parts..." : "Select Part"}
+              </option>
+              {parts.map(({ part }) => (
+                <option key={part} value={part}>
+                  {part}
+                </option>
               ))}
-            </div>
+            </select>
           </div>
         </div>
 
@@ -232,7 +334,7 @@ const QuoteForm: React.FC<QuoteFormProps> = ({
               id={`${idPrefix}-name`}
               className={`form-input ${errors.name ? "is-invalid" : ""}`}
               type="text"
-              placeholder="Your full name"
+              placeholder="e.g. John Smith"
               autoComplete="name"
               value={form.name}
               onChange={(e) => update("name", e.target.value)}
@@ -273,16 +375,16 @@ const QuoteForm: React.FC<QuoteFormProps> = ({
           </div>
 
           <div className="form-group form-group-full">
-            <label className="form-label" htmlFor={`${idPrefix}-notes`}>
-              VIN / Engine Size / Notes (Optional)
+            <label className="form-label" htmlFor={`${idPrefix}-comment`}>
+              VIN / Engine Code or Notes (Optional)
             </label>
-            <input
-              id={`${idPrefix}-notes`}
-              className="form-input"
-              type="text"
+            <textarea
+              id={`${idPrefix}-comment`}
+              className="form-textarea"
+              rows={2}
               placeholder="e.g. 3.5L V6, AWD, or ZIP code"
-              value={form.notes}
-              onChange={(e) => update("notes", e.target.value)}
+              value={form.comment}
+              onChange={(e) => update("comment", e.target.value)}
             />
           </div>
         </div>
@@ -316,17 +418,6 @@ const QuoteForm: React.FC<QuoteFormProps> = ({
           <span><Check size={14} aria-hidden="true" /> Fast Callback</span>
         </div>
       </form>
-
-      <datalist id={`${idPrefix}-makes-list`}>
-        {POPULAR_MAKES.map((m) => (
-          <option key={m} value={m} />
-        ))}
-      </datalist>
-      <datalist id={`${idPrefix}-parts-list`}>
-        {PART_SUGGESTIONS.map((p) => (
-          <option key={p} value={p} />
-        ))}
-      </datalist>
     </div>
   );
 };

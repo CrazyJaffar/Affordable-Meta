@@ -1,6 +1,7 @@
 import path from "path";
 import { fileURLToPath } from "url";
 import express from "express";
+import mongoose from "mongoose";
 import compression from "compression";
 import cors from "cors";
 import dotenv from "dotenv";
@@ -13,6 +14,17 @@ const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, "..");
 
 const app = express();
+
+if (process.env.MONGO_URL) {
+  mongoose
+    .connect(process.env.MONGO_URL)
+    .then(() => console.log("MongoDB connected"))
+    .catch((err) => console.error("MongoDB connection error:", err.message));
+} else {
+  console.warn(
+    "MONGO_URL not set — vehicle dropdown APIs will return 503 until you add MONGO_URL to .env"
+  );
+}
 
 app.use(compression());
 app.use(cors());
@@ -30,11 +42,15 @@ if (process.env.NODE_ENV === "production") {
   });
 } else {
   app.get("/", (req, res) => {
-    res.send("API is running (no database required)...");
+    res.send("API is running...");
   });
 }
 
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT} (DB: none, Mail: ${process.env.EMAIL_APP_PASSWORD ? "configured" : "missing EMAIL_APP_PASSWORD"})`);
+  console.log(
+    `Server running on http://localhost:${PORT} (DB: ${
+      process.env.MONGO_URL ? "configured" : "missing MONGO_URL"
+    }, Mail: ${process.env.EMAIL_APP_PASSWORD ? "configured" : "missing EMAIL_APP_PASSWORD"})`
+  );
 });
